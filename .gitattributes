@@ -1,0 +1,4 @@
+# Preserva os bytes do original: o SHA-256 registrado no README depende disso.
+original/original.java -text
+# Scripts shell precisam de LF para rodar em Linux/macOS.
+*.sh text eol=lf

@@ -1,0 +1,20 @@
+$ node diagramas/gerar-grafos.js
+abrirConexao: N=6 E=6 P=1 V(G)=E-N+2P=2 | nos predicados=1 -> V=2 | regioes=2
+   e1: 1 -> 2
+   e2: 2 -> 3
+   e3: 3 -> 5  [sucesso]
+   e4: 3 -> 4  [exceção]
+   e5: 4 -> 5
+   e6: 5 -> 6
+autenticar: N=9 E=11 P=1 V(G)=E-N+2P=4 | nos predicados=3 -> V=4 | regioes=4
+   e1: 1 -> 2
+   e2: 2 -> 3
+   e3: 3 -> 4  [ok]
+   e4: 3 -> 7  [exceção]
+   e5: 4 -> 5  [ok]
+   e6: 4 -> 7  [exceção]
+   e7: 5 -> 6  [true]
+   e8: 5 -> 8  [false]
+   e9: 6 -> 8
+   e10: 7 -> 8
+   e11: 8 -> 9

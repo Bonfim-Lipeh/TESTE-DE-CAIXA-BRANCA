@@ -1,0 +1,141 @@
+==================================================================================
+TESTES DO ORIGINAL — AutenticacaoLegada (original/original.java, sem alterações)
+Executado em 2026-11-29 19:28:25 | Java 21.0.13.0.2 | banco: H2 em memória (modo MySQL) via DriverDuble
+==================================================================================
+
+CT-01 | abrirConexao | caminho CB-A1 | Normal
+  Pré-condição : Banco de teste disponível
+  Entrada      : —
+  Esperado     : Connection válida (não nula)
+  Observado    : Connection não nula, aberta no banco de teste
+  Situação     : PASSOU
+
+CT-02 | abrirConexao | caminho CB-A2 | Erro externo
+  Pré-condição : Banco indisponível
+  Entrada      : —
+  Esperado     : Falha sinalizada por exceção com a causa
+  Observado    : retornou null sem exceção nem log; o driver lançou "Communications link failure", que foi engolido no catch (L16-18)
+  Situação     : FALHOU
+
+CT-03 | autenticar | caminho CB-A1 + CB-B2 | Normal
+  Pré-condição : Instância nova
+  Entrada      : ana / Ana@2024
+  Esperado     : Autenticado; nome "Ana Souza"
+  Observado    : retornou true; nome="Ana Souza"
+  Situação     : PASSOU
+
+CT-04 | autenticar | caminho CB-B1 | Erro
+  Pré-condição : Instância nova
+  Entrada      : ana / errada
+  Esperado     : Acesso negado; nome vazio
+  Observado    : retornou false; nome=""; SQL enviado: SELECT nome FROM usuarios WHERE usuario = 'ana' AND senha = 'errada'
+  Situação     : PASSOU
+
+CT-05 | autenticar | caminho CB-B1 | Erro
+  Pré-condição : Instância nova
+  Entrada      : zeca / qualquer
+  Esperado     : Acesso negado
+  Observado    : retornou false; nome=""; SQL enviado: SELECT nome FROM usuarios WHERE usuario = 'zeca' AND senha = 'qualquer'
+  Situação     : PASSOU
+
+CT-06 | autenticar | caminho CB-B1 | Limite
+  Pré-condição : Instância nova
+  Entrada      : "" / ""
+  Esperado     : Acesso negado
+  Observado    : retornou false; nome=""; SQL enviado: SELECT nome FROM usuarios WHERE usuario = '' AND senha = ''
+  Situação     : PASSOU
+
+CT-07 | autenticar | caminho CB-B2 | Inválida (ataque)
+  Pré-condição : Instância nova
+  Entrada      : ana' --  / x
+  Esperado     : Acesso negado
+  Observado    : retornou true; nome="Ana Souza"; SQL enviado: SELECT nome FROM usuarios WHERE usuario = 'ana' -- ' AND senha = 'x'
+  Situação     : FALHOU
+
+CT-08 | autenticar | caminho CB-B2 | Inválida (ataque)
+  Pré-condição : Instância nova
+  Entrada      : x' OR '1'='1' --  / x
+  Esperado     : Acesso negado
+  Observado    : retornou true; nome="Ana Souza"; SQL enviado: SELECT nome FROM usuarios WHERE usuario = 'x' OR '1'='1' -- ' AND senha = 'x'
+  Situação     : FALHOU
+
+CT-09 | autenticar | caminho CB-B4 | Limite
+  Pré-condição : Instância nova
+  Entrada      : carla / d'Avila#1
+  Esperado     : Autenticado (senha legítima com apóstrofo)
+  Observado    : retornou false; SQL enviado: SELECT nome FROM usuarios WHERE usuario = 'carla' AND senha = 'd'Avila#1' | erro engolido pelo catch (L33-35): JdbcSQLSyntaxErrorException [SQLState 42000] Syntax error in SQL statement "SELECT nome FROM usuarios WHERE usuario = 'carla'...
+  Situação     : FALHOU
+
+CT-10 | autenticar | caminho CB-A2 + CB-B3 | Erro externo
+  Pré-condição : Banco indisponível; instância nova
+  Entrada      : ana / Ana@2024
+  Esperado     : Erro técnico distinguível de senha errada (exceção)
+  Observado    : retornou false sem exceção: a interface mostraria "senha incorreta" com o banco fora do ar (NPE na L27 engolida)
+  Situação     : FALHOU
+
+CT-11 | autenticar | caminho CB-B2 -> CB-B1 | Sequência (estado)
+  Pré-condição : Mesma instância
+  Entrada      : 1) ana / Ana@2024  2) bruno / errada
+  Esperado     : 2ª chamada: acesso negado; nome vazio
+  Observado    : 1ª=true; 2ª=true; nome após a 2ª="Ana Souza"
+  Situação     : FALHOU
+
+CT-12 | autenticar | caminho CB-B2 -> CB-B3 | Sequência + erro externo
+  Pré-condição : Mesma instância; banco cai após a 1ª chamada
+  Entrada      : 1) ana / Ana@2024  2) bruno / x
+  Esperado     : 2ª chamada: erro técnico (exceção)
+  Observado    : 1ª=true; 2ª=true sem exceção, com o banco fora do ar
+  Situação     : FALHOU
+
+CT-13 | autenticar | caminho CB-B2 (5x) | Recursos
+  Pré-condição : Contador de conexões zerado
+  Entrada      : 5 logins válidos
+  Esperado     : 0 conexões abertas ao final
+  Observado    : conexões criadas=5; ainda abertas=5
+  Situação     : FALHOU
+
+CT-14 | autenticar | caminho CB-B1 | Inválida
+  Pré-condição : Contador de consultas zerado
+  Entrada      : null / x
+  Esperado     : Rejeitado antes de consultar o banco (0 consultas)
+  Observado    : retornou false; consultas ao banco=1; SQL enviado: SELECT nome FROM usuarios WHERE usuario = 'null' AND senha = 'x'
+  Situação     : FALHOU
+
+CT-15 | autenticar | caminho — | Normal
+  Pré-condição : Senha armazenada como hash PBKDF2
+  Entrada      : ana / Ana@2024
+  Esperado     : Autenticado; banco sem senha em texto puro
+  Observado    : o original compara a senha em texto puro no SQL (L25); não há suporte a hash
+  Situação     : N/A
+
+CT-16 | abrirConexao | caminho — | Erro de configuração
+  Pré-condição : Variáveis AUTH_DB_* ausentes
+  Entrada      : —
+  Esperado     : Exceção de configuração que cita a variável
+  Observado    : a credencial é fixa no código (L14); não há configuração externa para faltar
+  Situação     : N/A
+
+CT-17 | autenticar | caminho CB-B1 | Limite (acima)
+  Pré-condição : Contador de consultas zerado
+  Entrada      : usuário com 101 caracteres / x
+  Esperado     : Rejeitado antes do banco (0 consultas)
+  Observado    : retornou false; consultas ao banco=1; SQL enviado: SELECT nome FROM usuarios WHERE usuario = 'uuuuuuuuuuuuuuuuu...(161 caracteres)
+  Situação     : FALHOU
+
+CT-18 | autenticar | caminho CB-B1 | Inválida
+  Pré-condição : Instância nova
+  Entrada      : "   " / x
+  Esperado     : Acesso negado
+  Observado    : retornou false; nome=""; SQL enviado: SELECT nome FROM usuarios WHERE usuario = '   ' AND senha = 'x'
+  Situação     : PASSOU
+
+CT-19 | autenticar | caminho CB-B1 | Limite (exato)
+  Pré-condição : Instância nova
+  Entrada      : usuário com 100 caracteres (inexistente) / x
+  Esperado     : Aceito pela validação (1 consulta); acesso negado
+  Observado    : retornou false; consultas ao banco=1
+  Situação     : PASSOU
+
+----------------------------------------------------------------------------------
+RESUMO ORIGINAL: 7 passou | 10 falhou | 2 não se aplica | total 19
+----------------------------------------------------------------------------------

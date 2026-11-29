@@ -1,0 +1,32 @@
+$ sha256sum original/original.java
+b3a74f091568a6a0fae9d61bae37e96f45760e18585c3f6d312e75f55526863f *original/original.java
+
+$ javac -Xlint:all -d <pasta-temporaria> original/original.java
+original\original.java:7: error: class AutenticacaoLegada is public, should be declared in a file named AutenticacaoLegada.java
+public class AutenticacaoLegada {
+       ^
+1 error
+exit=1
+
+$ javac -Xlint:all --release 8 -d <pasta-temporaria> AutenticacaoLegada.java  # copia temporaria com o nome da classe
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+3 warnings
+exit=0
+
+$ grep -n (trechos criticos)
+9:    private boolean autenticado = false;
+14:            String url = "jdbc:mysql://localhost:3306/loja?user=root&password=123";
+16:        } catch (Exception e) {
+17:            // Erro ignorado.
+24:        String sql = "SELECT nome FROM usuarios WHERE usuario = '" + usuario
+25:                + "' AND senha = '" + senha + "'";
+27:            Statement comando = conexao.createStatement();
+28:            ResultSet resultado = comando.executeQuery(sql);
+31:                autenticado = true;
+33:        } catch (Exception e) {
+34:            // Erro ignorado.
+
+$ contagem de close() no original
+0

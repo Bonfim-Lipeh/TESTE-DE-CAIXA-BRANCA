@@ -1,0 +1,4 @@
+# Saída de compilação e dependência baixada pelo script de testes
+build/
+testes/lib/
+*.class

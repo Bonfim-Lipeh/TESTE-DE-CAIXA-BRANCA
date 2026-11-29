@@ -1,0 +1,141 @@
+==================================================================================
+TESTES DO REVISADO — autenticacao.Autenticacao (revisado/src)
+Executado em 2026-11-29 19:28:27 | Java 21.0.13.0.2 | banco: H2 em memória (modo MySQL) via DriverDuble
+==================================================================================
+
+CT-01 | abrirConexao | caminho CB-A1 | Normal
+  Pré-condição : Banco de teste disponível
+  Entrada      : —
+  Esperado     : Connection válida (não nula)
+  Observado    : Connection não nula (fechada pelo try-with-resources)
+  Situação     : PASSOU
+
+CT-02 | abrirConexao | caminho CB-A2 | Erro externo
+  Pré-condição : Banco indisponível
+  Entrada      : —
+  Esperado     : Falha sinalizada por exceção com a causa
+  Observado    : lançou SQLException [SQLState 08S01]: Communications link failure (simulado pelo dublê: banco indisponível)
+  Situação     : PASSOU
+
+CT-03 | autenticar | caminho CB-A1 + CB-B2 | Normal
+  Pré-condição : Instância nova
+  Entrada      : ana / Ana@2024
+  Esperado     : Autenticado; nome "Ana Souza"
+  Observado    : AUTENTICADO (Ana Souza); consultas ao banco=1; SQL enviado: SELECT nome, senha_hash FROM usuarios WHERE usuario = ?; conexões abertas=0
+  Situação     : PASSOU
+
+CT-04 | autenticar | caminho CB-B1 | Erro
+  Pré-condição : Instância nova
+  Entrada      : ana / errada
+  Esperado     : Acesso negado; nome vazio
+  Observado    : CREDENCIAIS_INVALIDAS; consultas ao banco=1; SQL enviado: SELECT nome, senha_hash FROM usuarios WHERE usuario = ?; conexões abertas=0
+  Situação     : PASSOU
+
+CT-05 | autenticar | caminho CB-B1 | Erro
+  Pré-condição : Instância nova
+  Entrada      : zeca / qualquer
+  Esperado     : Acesso negado
+  Observado    : CREDENCIAIS_INVALIDAS; consultas ao banco=1; SQL enviado: SELECT nome, senha_hash FROM usuarios WHERE usuario = ?; conexões abertas=0
+  Situação     : PASSOU
+
+CT-06 | autenticar | caminho CB-B1 | Limite
+  Pré-condição : Instância nova
+  Entrada      : "" / ""
+  Esperado     : Acesso negado
+  Observado    : ENTRADA_INVALIDA; consultas ao banco=0; conexões abertas=0
+  Situação     : PASSOU
+
+CT-07 | autenticar | caminho CB-B2 | Inválida (ataque)
+  Pré-condição : Instância nova
+  Entrada      : ana' --  / x
+  Esperado     : Acesso negado
+  Observado    : CREDENCIAIS_INVALIDAS; consultas ao banco=1; SQL enviado: SELECT nome, senha_hash FROM usuarios WHERE usuario = ?; conexões abertas=0
+  Situação     : PASSOU
+
+CT-08 | autenticar | caminho CB-B2 | Inválida (ataque)
+  Pré-condição : Instância nova
+  Entrada      : x' OR '1'='1' --  / x
+  Esperado     : Acesso negado
+  Observado    : CREDENCIAIS_INVALIDAS; consultas ao banco=1; SQL enviado: SELECT nome, senha_hash FROM usuarios WHERE usuario = ?; conexões abertas=0
+  Situação     : PASSOU
+
+CT-09 | autenticar | caminho CB-B4 | Limite
+  Pré-condição : Instância nova
+  Entrada      : carla / d'Avila#1
+  Esperado     : Autenticado (senha legítima com apóstrofo)
+  Observado    : AUTENTICADO (Carla Dias); consultas ao banco=1; SQL enviado: SELECT nome, senha_hash FROM usuarios WHERE usuario = ?; conexões abertas=0
+  Situação     : PASSOU
+
+CT-10 | autenticar | caminho CB-A2 + CB-B3 | Erro externo
+  Pré-condição : Banco indisponível; instância nova
+  Entrada      : ana / Ana@2024
+  Esperado     : Erro técnico distinguível de senha errada (exceção)
+  Observado    : AutenticacaoException: "Serviço de autenticação indisponível. Tente novamente mais tarde." | causa: SQLException | log: WARNING Falha técnica na autenticação (SQLState=08S01): Communications link failure (simulado pelo dublê: banco indisponível)
+  Situação     : PASSOU
+
+CT-11 | autenticar | caminho CB-B2 -> CB-B1 | Sequência (estado)
+  Pré-condição : Mesma instância
+  Entrada      : 1) ana / Ana@2024  2) bruno / errada
+  Esperado     : 2ª chamada: acesso negado; nome vazio
+  Observado    : 1ª=AUTENTICADO (Ana Souza); 2ª=CREDENCIAIS_INVALIDAS; nome da 2ª=""
+  Situação     : PASSOU
+
+CT-12 | autenticar | caminho CB-B2 -> CB-B3 | Sequência + erro externo
+  Pré-condição : Mesma instância; banco cai após a 1ª chamada
+  Entrada      : 1) ana / Ana@2024  2) bruno / x
+  Esperado     : 2ª chamada: erro técnico (exceção)
+  Observado    : 1ª=AUTENTICADO (Ana Souza); AutenticacaoException: "Serviço de autenticação indisponível. Tente novamente mais tarde." | causa: SQLException | log: WARNING Falha técnica na autenticação (SQLState=08S01): Communications link failure (simulado pelo dublê: banco indisponível)
+  Situação     : PASSOU
+
+CT-13 | autenticar | caminho CB-B2 (5x) | Recursos
+  Pré-condição : Contador de conexões zerado
+  Entrada      : 5 logins válidos
+  Esperado     : 0 conexões abertas ao final
+  Observado    : logins bem-sucedidos=5; conexões criadas=5; ainda abertas=0
+  Situação     : PASSOU
+
+CT-14 | autenticar | caminho CB-B1 | Inválida
+  Pré-condição : Contador de consultas zerado
+  Entrada      : null / x
+  Esperado     : Rejeitado antes de consultar o banco (0 consultas)
+  Observado    : ENTRADA_INVALIDA; consultas ao banco=0; conexões abertas=0
+  Situação     : PASSOU
+
+CT-15 | autenticar | caminho — | Normal
+  Pré-condição : Senha armazenada como hash PBKDF2
+  Entrada      : ana / Ana@2024
+  Esperado     : Autenticado; banco sem senha em texto puro
+  Observado    : AUTENTICADO (Ana Souza); valor gravado no banco: pbkdf2$120000$CRVeADXPBmFoa4Ij... (83 caracteres)
+  Situação     : PASSOU
+
+CT-16 | abrirConexao | caminho — | Erro de configuração
+  Pré-condição : Variáveis AUTH_DB_* ausentes
+  Entrada      : —
+  Esperado     : Exceção de configuração que cita a variável
+  Observado    : ConfiguracaoInvalidaException: Variável de ambiente ausente ou vazia: AUTH_DB_URL
+  Situação     : PASSOU
+
+CT-17 | autenticar | caminho CB-B1 | Limite (acima)
+  Pré-condição : Contador de consultas zerado
+  Entrada      : usuário com 101 caracteres / x
+  Esperado     : Rejeitado antes do banco (0 consultas)
+  Observado    : ENTRADA_INVALIDA; consultas ao banco=0; conexões abertas=0
+  Situação     : PASSOU
+
+CT-18 | autenticar | caminho CB-B1 | Inválida
+  Pré-condição : Instância nova
+  Entrada      : "   " / x
+  Esperado     : Acesso negado
+  Observado    : ENTRADA_INVALIDA; consultas ao banco=0; conexões abertas=0
+  Situação     : PASSOU
+
+CT-19 | autenticar | caminho CB-B1 | Limite (exato)
+  Pré-condição : Instância nova
+  Entrada      : usuário com 100 caracteres (inexistente) / x
+  Esperado     : Aceito pela validação (1 consulta); acesso negado
+  Observado    : CREDENCIAIS_INVALIDAS; consultas ao banco=1; SQL enviado: SELECT nome, senha_hash FROM usuarios WHERE usuario = ?; conexões abertas=0
+  Situação     : PASSOU
+
+----------------------------------------------------------------------------------
+RESUMO REVISADO: 19 passou | 0 falhou | 0 não se aplica | total 19
+----------------------------------------------------------------------------------
